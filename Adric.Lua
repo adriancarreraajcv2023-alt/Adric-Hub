@@ -1,121 +1,165 @@
 
---========================================
---       ADRIC HUB | DARK EDITION
---          STEAL A BRAINROT
---========================================
+--====================================================
+--              ADRIC HUB V2
+--                DARK EDITION
+--                  BY ADRIAN
+--====================================================
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+local HttpService = game:GetService("HttpService")
+
 local Player = Players.LocalPlayer
+local FileName = "AdricHubV2_Settings.json"
 
-local Purple = Color3.fromRGB(155, 90, 255)
-local Dark = Color3.fromRGB(20, 20, 27)
-local Panel = Color3.fromRGB(30, 30, 40)
-local Green = Color3.fromRGB(50, 210, 110)
-local Gray = Color3.fromRGB(75, 75, 88)
-
-local Config = {
-    Speed = false,
-    Jump = false,
-    InfiniteJump = false,
-    ESP = false
+local Themes = {
+    ["CHERRY"] = Color3.fromRGB(230,55,85),
+    ["RAINBOW WATER"] = Color3.fromRGB(60,210,220),
+    ["BLOOD MOON"] = Color3.fromRGB(180,20,35),
+    ["PURPLE HAZE"] = Color3.fromRGB(155,90,255),
+    ["CYBER NEON"] = Color3.fromRGB(0,255,200),
+    ["OCEAN DEEP"] = Color3.fromRGB(30,110,210),
+    ["FROZEN ICE"] = Color3.fromRGB(130,220,255),
+    ["TOXIC GREEN"] = Color3.fromRGB(100,255,50),
+    ["GOLDEN LUX"] = Color3.fromRGB(255,190,50),
+    ["LAVA FLOW"] = Color3.fromRGB(255,95,25),
+    ["PINK DREAM"] = Color3.fromRGB(255,105,190),
+    ["GALAXY"] = Color3.fromRGB(130,80,230),
+    ["DARK MATTER"] = Color3.fromRGB(110,110,150),
+    ["EMERALD NIGHT"] = Color3.fromRGB(20,190,120),
+    ["SUNSET GLOW"] = Color3.fromRGB(255,130,70),
+    ["COTTON CANDY"] = Color3.fromRGB(255,150,220),
+    ["SHADOW PURPLE"] = Color3.fromRGB(110,60,180),
+    ["CRIMSON NIGHT"] = Color3.fromRGB(200,35,65),
+    ["SILVER STORM"] = Color3.fromRGB(180,195,210),
+    ["AQUA DREAM"] = Color3.fromRGB(30,220,200)
 }
 
-local Gui = Instance.new("ScreenGui")
-Gui.Name = "AdricHubDark"
-Gui.ResetOnSpawn = false
-Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+local Settings = {
+    theme = "CHERRY",
+    bloom = false,
+    correction = false,
+    animations = true
+}
 
-local success = pcall(function()
-    Gui.Parent = gethui()
+-- LOAD SETTINGS
+pcall(function()
+    if isfile and readfile and isfile(FileName) then
+        local data = HttpService:JSONDecode(readfile(FileName))
+        for key, value in pairs(data) do
+            if Settings[key] ~= nil then
+                Settings[key] = value
+            end
+        end
+    end
 end)
 
-if not success or not Gui.Parent then
-    Gui.Parent = Player:WaitForChild("PlayerGui")
+local Accent = Themes[Settings.theme] or Themes.CHERRY
+
+-- REMOVE OLD GUI
+local GUI_PARENT = game:GetService("CoreGui")
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "ADRIC_HUB_V2"
+GUI.ResetOnSpawn = false
+GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local success = pcall(function()
+    GUI.Parent = GUI_PARENT
+end)
+
+if not success or not GUI.Parent then
+    GUI.Parent = Player:WaitForChild("PlayerGui")
 end
 
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.fromOffset(650, 420)
-Main.Position = UDim2.new(0.5, -325, 0.5, -210)
-Main.BackgroundColor3 = Dark
-Main.BorderSizePixel = 0
-Main.Parent = Gui
+local function New(class, props, parent)
+    local obj = Instance.new(class)
+    for k, v in pairs(props) do
+        obj[k] = v
+    end
+    obj.Parent = parent
+    return obj
+end
 
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 13)
+local function Round(obj, radius)
+    New("UICorner", {
+        CornerRadius = UDim.new(0, radius or 8)
+    }, obj)
+end
 
-local Stroke = Instance.new("UIStroke")
-Stroke.Color = Purple
-Stroke.Thickness = 1.5
-Stroke.Parent = Main
+local function Outline(obj)
+    return New("UIStroke", {
+        Color = Accent,
+        Thickness = 1.3
+    }, obj)
+end
 
-local Scale = Instance.new("UIScale")
-Scale.Parent = Main
+local function Notify(message)
+    local toast = New("TextLabel", {
+        Size = UDim2.fromOffset(255,40),
+        Position = UDim2.new(1,-270,1,-55),
+        BackgroundColor3 = Color3.fromRGB(25,25,32),
+        Text = "ADRIC HUB  |  " .. message,
+        TextColor3 = Accent,
+        TextSize = 12,
+        Font = Enum.Font.GothamBold,
+        BorderSizePixel = 0,
+        ZIndex = 20
+    }, GUI)
 
-local function Resize()
+    Round(toast,8)
+    Outline(toast)
+
+    task.delay(2.5,function()
+        if toast and toast.Parent then
+            toast:Destroy()
+        end
+    end)
+end
+
+-- MAIN WINDOW
+local Main = New("Frame",{
+    Size = UDim2.fromOffset(570,390),
+    Position = UDim2.new(0.5,-285,0.5,-195),
+    BackgroundColor3 = Color3.fromRGB(18,18,24),
+    BorderSizePixel = 0
+},GUI)
+
+Round(Main,12)
+local MainStroke = Outline(Main)
+
+-- MOBILE SCALE
+local Scale = New("UIScale",{
+    Scale = 1
+},Main)
+
+local function UpdateScale()
     local camera = workspace.CurrentCamera
     if camera then
-        Scale.Scale = math.min(
-            camera.ViewportSize.X / 700,
-            camera.ViewportSize.Y / 470,
+        Scale.Scale = math.clamp(
+            camera.ViewportSize.X/620,
+            0.65,
             1
         )
     end
 end
 
-Resize()
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(Resize)
+UpdateScale()
 
--- HEADER
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal(
+        "ViewportSize"
+    ):Connect(UpdateScale)
+end
 
-local Header = Instance.new("Frame")
-Header.Size = UDim2.new(1, 0, 0, 55)
-Header.BackgroundColor3 = Panel
-Header.BorderSizePixel = 0
-Header.Parent = Main
-Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 13)
-
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, -110, 1, 0)
-Title.Position = UDim2.fromOffset(18, 0)
-Title.BackgroundTransparency = 1
-Title.Text = "ADRIC HUB  |  DARK EDITION"
-Title.TextColor3 = Purple
-Title.TextSize = 19
-Title.Font = Enum.Font.GothamBold
-Title.TextXAlignment = Enum.TextXAlignment.Left
-Title.Parent = Header
-
-local Close = Instance.new("TextButton")
-Close.Size = UDim2.fromOffset(35, 35)
-Close.Position = UDim2.new(1, -45, 0, 10)
-Close.BackgroundColor3 = Color3.fromRGB(180, 55, 65)
-Close.Text = "X"
-Close.TextColor3 = Color3.new(1, 1, 1)
-Close.Font = Enum.Font.GothamBold
-Close.TextSize = 16
-Close.Parent = Header
-Instance.new("UICorner", Close).CornerRadius = UDim.new(0, 8)
-
-local Minimize = Instance.new("TextButton")
-Minimize.Size = UDim2.fromOffset(35, 35)
-Minimize.Position = UDim2.new(1, -87, 0, 10)
-Minimize.BackgroundColor3 = Gray
-Minimize.Text = "-"
-Minimize.TextColor3 = Color3.new(1, 1, 1)
-Minimize.Font = Enum.Font.GothamBold
-Minimize.TextSize = 20
-Minimize.Parent = Header
-Instance.new("UICorner", Minimize).CornerRadius = UDim.new(0, 8)
-
--- DRAG WINDOW
-
+-- DRAG
 local dragging = false
 local dragStart
 local startPosition
 
-Header.InputBegan:Connect(function(input)
+Main.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
     or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
@@ -129,12 +173,12 @@ UIS.InputChanged:Connect(function(input)
         input.UserInputType == Enum.UserInputType.MouseMovement
         or input.UserInputType == Enum.UserInputType.Touch
     ) then
-        local delta = input.Position - dragStart
+        local delta = input.Position-dragStart
         Main.Position = UDim2.new(
             startPosition.X.Scale,
-            startPosition.X.Offset + delta.X,
+            startPosition.X.Offset+delta.X,
             startPosition.Y.Scale,
-            startPosition.Y.Offset + delta.Y
+            startPosition.Y.Offset+delta.Y
         )
     end
 end)
@@ -145,719 +189,427 @@ UIS.InputEnded:Connect(function(input)
         dragging = false
     end
 end)
-
--- SIDEBAR
-
-local Sidebar = Instance.new("Frame")
-Sidebar.Position = UDim2.fromOffset(10, 65)
-Sidebar.Size = UDim2.new(0, 155, 1, -75)
-Sidebar.BackgroundColor3 = Panel
-Sidebar.BorderSizePixel = 0
-Sidebar.Parent = Main
-Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 10)
-
-local SideLayout = Instance.new("UIListLayout")
-SideLayout.Padding = UDim.new(0, 9)
-SideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-SideLayout.SortOrder = Enum.SortOrder.LayoutOrder
-SideLayout.Parent = Sidebar
-
-local SidePadding = Instance.new("UIPadding")
-SidePadding.PaddingTop = UDim.new(0, 12)
-SidePadding.Parent = Sidebar
-
--- CONTENT
-
-local Content = Instance.new("ScrollingFrame")
-Content.Position = UDim2.fromOffset(175, 65)
-Content.Size = UDim2.new(1, -185, 1, -75)
-Content.BackgroundColor3 = Panel
-Content.BackgroundTransparency = 0
-Content.BorderSizePixel = 0
-Content.ScrollBarThickness = 4
-Content.ScrollBarImageColor3 = Purple
-Content.CanvasSize = UDim2.new(0, 0, 0, 0)
-Content.Parent = Main
-Instance.new("UICorner", Content).CornerRadius = UDim.new(0, 10)
-
-local Layout = Instance.new("UIListLayout")
-Layout.Padding = UDim.new(0, 9)
-Layout.SortOrder = Enum.SortOrder.LayoutOrder
-Layout.Parent = Content
-
-local ContentPadding = Instance.new("UIPadding")
-ContentPadding.PaddingTop = UDim.new(0, 12)
-ContentPadding.PaddingLeft = UDim.new(0, 12)
-ContentPadding.PaddingRight = UDim.new(0, 12)
-ContentPadding.Parent = Content
-
-Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-    Content.CanvasSize = UDim2.new(0, 0, 0, Layout.AbsoluteContentSize.Y + 25)
-end)
-
-local function ClearContent()
-    for _, item in ipairs(Content:GetChildren()) do
-        if item:IsA("GuiObject") and item ~= Layout and item ~= ContentPadding then
-            item:Destroy()
-        end
-    end
-end
-
-local function Section(name)
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -5, 0, 30)
-    label.BackgroundTransparency = 1
-    label.Text = name
-    label.TextColor3 = Purple
-    label.Font = Enum.Font.GothamBold
-    label.TextSize = 16
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = Content
-end
-
-local function Toggle(name, callback)
-    local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, -5, 0, 48)
-    row.BackgroundColor3 = Color3.fromRGB(42, 42, 55)
-    row.Parent = Content
-    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
-
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -100, 1, 0)
-    label.Position = UDim2.fromOffset(12, 0)
-    label.BackgroundTransparency = 1
-    label.Text = name
-    label.TextColor3 = Color3.new(1, 1, 1)
-    label.Font = Enum.Font.Gotham
-    label.TextSize = 14
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = row
-
-    local state = false
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.fromOffset(58, 30)
-    button.Position = UDim2.new(1, -70, 0.5, -15)
-    button.BackgroundColor3 = Gray
-    button.Text = "OFF"
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Font = Enum.Font.GothamBold
-    button.TextSize = 12
-    button.Parent = row
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 7)
-
-    button.MouseButton1Click:Connect(function()
-        state = not state
-        button.Text = state and "ON" or "OFF"
-        TweenService:Create(button, TweenInfo.new(0.15), {
-            BackgroundColor3 = state and Green or Gray
-        }):Play()
-        callback(state)
-    end)
-end
-
-local function Action(name, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, -5, 0, 43)
-    button.BackgroundColor3 = Color3.fromRGB(55, 55, 72)
-    button.Text = name
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Font = Enum.Font.GothamBold
-    button.TextSize = 14
-    button.Parent = Content
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
-    button.MouseButton1Click:Connect(callback)
-end
-
--- FEATURES
-
-local function Speed(enabled)
-    Config.Speed = enabled
-    local char = Player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum.WalkSpeed = enabled and 25 or 16
-    end
-end
-
-local function Jump(enabled)
-    Config.Jump = enabled
-    local char = Player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum.UseJumpPower = true
-        hum.JumpPower = enabled and 70 or 50
-    end
-end
-
-local function ESP(enabled)
-    Config.ESP = enabled
-    for _, target in ipairs(Players:GetPlayers()) do
-        if target ~= Player then
-            local char = target.Character
-            if char then
-                local old = char:FindFirstChild("AdricESP")
-                if old then old:Destroy() end
-                if enabled then
-                    local h = Instance.new("Highlight")
-                    h.Name = "AdricESP"
-                    h.FillColor = Purple
-                    h.OutlineColor = Color3.new(1, 1, 1)
-                    h.FillTransparency = 0.5
-                    h.Parent = char
-                end
-            end
-        end
-    end
-end
-
-UIS.JumpRequest:Connect(function()
-    if Config.InfiniteJump then
-        local char = Player.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if hum then
-            hum:ChangeState(Enum.HumanoidStateType.Jumping)
-        end
-    end
-end)
-
--- TABS
-
-local function Tab(name, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, -14, 0, 43)
-    button.BackgroundColor3 = Color3.fromRGB(47, 47, 62)
-    button.Text = name
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Font = Enum.Font.GothamBold
-    button.TextSize = 13
-    button.Parent = Sidebar
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
-
-    button.MouseButton1Click:Connect(callback)
-    return button
-end
-
-local function ShowScripts()
-    ClearContent()
-    Section("PLAYER FEATURES")
-    Toggle("Speed Boost", Speed)
-    Toggle("High Jump", Jump)
-    Toggle("Infinite Jump", function(v)
-        Config.InfiniteJump = v
-    end)
-    Toggle("Player ESP", ESP)
-end
-
-local function ShowAuto()
-    ClearContent()
-    Section("AUTO EXEC")
-    Action("Refresh Character", function()
-        Player:LoadCharacter()
-    end)
-    Action("Reapply Settings", function()
-        Speed(Config.Speed)
-        Jump(Config.Jump)
-        ESP(Config.ESP)
-    end)
-end
-
-local function ShowAdmin()
-    ClearContent()
-    Section("ADMIN")
-    Action("Reset Character", function()
-        local char = Player.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if hum then hum.Health = 0 end
-    end)
-    Action("Return to Spawn", function()
-        local char = Player.Character
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        if root then
-            root.CFrame = CFrame.new(0, 10, 0)
-        end
-    end)
-end
-
-local function ShowSettings()
-    ClearContent()
-    Section("SETTINGS")
-    Action("Close ADRIC HUB", function()
-        Gui:Destroy()
-    end)
-    Action("Reset Window Position", function()
-        Main.Position = UDim2.new(0.5, -325, 0.5, -210)
-    end)
-end
-
-Tab("SCRIPTS", ShowScripts)
-Tab("AUTO-EXEC", ShowAuto)
-Tab("ADMIN", ShowAdmin)
-Tab("SETTINGS", ShowSettings)
-
--- MINIMIZE
-
-local Mini = Instance.new("TextButton")
-Mini.Size = UDim2.fromOffset(55, 55)
-Mini.Position = UDim2.new(0, 15, 0.5, -27)
-Mini.BackgroundColor3 = Dark
-Mini.Text = "A"
-Mini.TextColor3 = Purple
-Mini.Font = Enum.Font.GothamBlack
-Mini.TextSize = 25
-Mini.Visible = false
-Mini.Parent = Gui
-Instance.new("UICorner", Mini).CornerRadius = UDim.new(1, 0)
-
-local miniStroke = Instance.new("UIStroke")
-miniStroke.Color = Purple
-miniStroke.Thickness = 2
-miniStroke.Parent = Mini
-
-Minimize.MouseButton1Click:Connect(function()
-    Main.Visible = false
-    Mini.Visible = true
-end)
-
-Mini.MouseButton1Click:Connect(function()
-    Main.Visible = true
-    Mini.Visible = false
-end)
-
-Close.MouseButton1Click:Connect(function()
-    Gui:Destroy()
-end)
-
-ShowScripts()
-
-print("ADRIC HUB DARK EDITION loaded!")
---========================================
---       ADRIC HUB | DARK EDITION
---          STEAL A BRAINROT
---========================================
-
-local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
-local Player = Players.LocalPlayer
-
-local Purple = Color3.fromRGB(155, 90, 255)
-local Dark = Color3.fromRGB(20, 20, 27)
-local Panel = Color3.fromRGB(30, 30, 40)
-local Green = Color3.fromRGB(50, 210, 110)
-local Gray = Color3.fromRGB(75, 75, 88)
-
-local Config = {
-    Speed = false,
-    Jump = false,
-    InfiniteJump = false,
-    ESP = false
-}
-
-local Gui = Instance.new("ScreenGui")
-Gui.Name = "AdricHubDark"
-Gui.ResetOnSpawn = false
-Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-
-local success = pcall(function()
-    Gui.Parent = gethui()
-end)
-
-if not success or not Gui.Parent then
-    Gui.Parent = Player:WaitForChild("PlayerGui")
-end
-
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.fromOffset(650, 420)
-Main.Position = UDim2.new(0.5, -325, 0.5, -210)
-Main.BackgroundColor3 = Dark
-Main.BorderSizePixel = 0
-Main.Parent = Gui
-
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 13)
-
-local Stroke = Instance.new("UIStroke")
-Stroke.Color = Purple
-Stroke.Thickness = 1.5
-Stroke.Parent = Main
-
-local Scale = Instance.new("UIScale")
-Scale.Parent = Main
-
-local function Resize()
-    local camera = workspace.CurrentCamera
-    if camera then
-        Scale.Scale = math.min(
-            camera.ViewportSize.X / 700,
-            camera.ViewportSize.Y / 470,
-            1
-        )
-    end
-end
-
-Resize()
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(Resize)
 
 -- HEADER
+local Header = New("Frame",{
+    Size = UDim2.new(1,0,0,48),
+    BackgroundColor3 = Color3.fromRGB(25,25,33),
+    BorderSizePixel = 0
+},Main)
 
-local Header = Instance.new("Frame")
-Header.Size = UDim2.new(1, 0, 0, 55)
-Header.BackgroundColor3 = Panel
-Header.BorderSizePixel = 0
-Header.Parent = Main
-Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 13)
+Round(Header,12)
 
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, -110, 1, 0)
-Title.Position = UDim2.fromOffset(18, 0)
-Title.BackgroundTransparency = 1
-Title.Text = "ADRIC HUB  |  DARK EDITION"
-Title.TextColor3 = Purple
-Title.TextSize = 19
-Title.Font = Enum.Font.GothamBold
-Title.TextXAlignment = Enum.TextXAlignment.Left
-Title.Parent = Header
+local HeaderTitle = New("TextLabel",{
+    Size = UDim2.new(1,-100,1,0),
+    Position = UDim2.fromOffset(14,0),
+    BackgroundTransparency = 1,
+    Text = "ADRIC HUB V2 | DARK EDITION",
+    TextColor3 = Accent,
+    TextSize = 15,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+},Header)
 
-local Close = Instance.new("TextButton")
-Close.Size = UDim2.fromOffset(35, 35)
-Close.Position = UDim2.new(1, -45, 0, 10)
-Close.BackgroundColor3 = Color3.fromRGB(180, 55, 65)
-Close.Text = "X"
-Close.TextColor3 = Color3.new(1, 1, 1)
-Close.Font = Enum.Font.GothamBold
-Close.TextSize = 16
-Close.Parent = Header
-Instance.new("UICorner", Close).CornerRadius = UDim.new(0, 8)
+local Minimize = New("TextButton",{
+    Size = UDim2.fromOffset(34,30),
+    Position = UDim2.new(1,-43,0,9),
+    BackgroundColor3 = Color3.fromRGB(45,45,55),
+    Text = "—",
+    TextColor3 = Color3.new(1,1,1),
+    TextSize = 18,
+    Font = Enum.Font.GothamBold,
+    BorderSizePixel = 0
+},Header)
 
-local Minimize = Instance.new("TextButton")
-Minimize.Size = UDim2.fromOffset(35, 35)
-Minimize.Position = UDim2.new(1, -87, 0, 10)
-Minimize.BackgroundColor3 = Gray
-Minimize.Text = "-"
-Minimize.TextColor3 = Color3.new(1, 1, 1)
-Minimize.Font = Enum.Font.GothamBold
-Minimize.TextSize = 20
-Minimize.Parent = Header
-Instance.new("UICorner", Minimize).CornerRadius = UDim.new(0, 8)
+Round(Minimize,7)
 
--- DRAG WINDOW
+local Reopen = New("TextButton",{
+    Size = UDim2.fromOffset(125,38),
+    Position = UDim2.new(0,15,0.5,0),
+    BackgroundColor3 = Color3.fromRGB(20,20,27),
+    Text = "ADRIC HUB +",
+    TextColor3 = Accent,
+    TextSize = 13,
+    Font = Enum.Font.GothamBold,
+    Visible = false,
+    BorderSizePixel = 0
+},GUI)
 
-local dragging = false
-local dragStart
-local startPosition
-
-Header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPosition = Main.Position
-    end
-end)
-
-UIS.InputChanged:Connect(function(input)
-    if dragging and (
-        input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch
-    ) then
-        local delta = input.Position - dragStart
-        Main.Position = UDim2.new(
-            startPosition.X.Scale,
-            startPosition.X.Offset + delta.X,
-            startPosition.Y.Scale,
-            startPosition.Y.Offset + delta.Y
-        )
-    end
-end)
-
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = false
-    end
-end)
-
--- SIDEBAR
-
-local Sidebar = Instance.new("Frame")
-Sidebar.Position = UDim2.fromOffset(10, 65)
-Sidebar.Size = UDim2.new(0, 155, 1, -75)
-Sidebar.BackgroundColor3 = Panel
-Sidebar.BorderSizePixel = 0
-Sidebar.Parent = Main
-Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 10)
-
-local SideLayout = Instance.new("UIListLayout")
-SideLayout.Padding = UDim.new(0, 9)
-SideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-SideLayout.SortOrder = Enum.SortOrder.LayoutOrder
-SideLayout.Parent = Sidebar
-
-local SidePadding = Instance.new("UIPadding")
-SidePadding.PaddingTop = UDim.new(0, 12)
-SidePadding.Parent = Sidebar
-
--- CONTENT
-
-local Content = Instance.new("ScrollingFrame")
-Content.Position = UDim2.fromOffset(175, 65)
-Content.Size = UDim2.new(1, -185, 1, -75)
-Content.BackgroundColor3 = Panel
-Content.BackgroundTransparency = 0
-Content.BorderSizePixel = 0
-Content.ScrollBarThickness = 4
-Content.ScrollBarImageColor3 = Purple
-Content.CanvasSize = UDim2.new(0, 0, 0, 0)
-Content.Parent = Main
-Instance.new("UICorner", Content).CornerRadius = UDim.new(0, 10)
-
-local Layout = Instance.new("UIListLayout")
-Layout.Padding = UDim.new(0, 9)
-Layout.SortOrder = Enum.SortOrder.LayoutOrder
-Layout.Parent = Content
-
-local ContentPadding = Instance.new("UIPadding")
-ContentPadding.PaddingTop = UDim.new(0, 12)
-ContentPadding.PaddingLeft = UDim.new(0, 12)
-ContentPadding.PaddingRight = UDim.new(0, 12)
-ContentPadding.Parent = Content
-
-Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-    Content.CanvasSize = UDim2.new(0, 0, 0, Layout.AbsoluteContentSize.Y + 25)
-end)
-
-local function ClearContent()
-    for _, item in ipairs(Content:GetChildren()) do
-        if item:IsA("GuiObject") and item ~= Layout and item ~= ContentPadding then
-            item:Destroy()
-        end
-    end
-end
-
-local function Section(name)
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -5, 0, 30)
-    label.BackgroundTransparency = 1
-    label.Text = name
-    label.TextColor3 = Purple
-    label.Font = Enum.Font.GothamBold
-    label.TextSize = 16
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = Content
-end
-
-local function Toggle(name, callback)
-    local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, -5, 0, 48)
-    row.BackgroundColor3 = Color3.fromRGB(42, 42, 55)
-    row.Parent = Content
-    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
-
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -100, 1, 0)
-    label.Position = UDim2.fromOffset(12, 0)
-    label.BackgroundTransparency = 1
-    label.Text = name
-    label.TextColor3 = Color3.new(1, 1, 1)
-    label.Font = Enum.Font.Gotham
-    label.TextSize = 14
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = row
-
-    local state = false
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.fromOffset(58, 30)
-    button.Position = UDim2.new(1, -70, 0.5, -15)
-    button.BackgroundColor3 = Gray
-    button.Text = "OFF"
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Font = Enum.Font.GothamBold
-    button.TextSize = 12
-    button.Parent = row
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 7)
-
-    button.MouseButton1Click:Connect(function()
-        state = not state
-        button.Text = state and "ON" or "OFF"
-        TweenService:Create(button, TweenInfo.new(0.15), {
-            BackgroundColor3 = state and Green or Gray
-        }):Play()
-        callback(state)
-    end)
-end
-
-local function Action(name, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, -5, 0, 43)
-    button.BackgroundColor3 = Color3.fromRGB(55, 55, 72)
-    button.Text = name
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Font = Enum.Font.GothamBold
-    button.TextSize = 14
-    button.Parent = Content
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
-    button.MouseButton1Click:Connect(callback)
-end
-
--- FEATURES
-
-local function Speed(enabled)
-    Config.Speed = enabled
-    local char = Player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum.WalkSpeed = enabled and 25 or 16
-    end
-end
-
-local function Jump(enabled)
-    Config.Jump = enabled
-    local char = Player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum.UseJumpPower = true
-        hum.JumpPower = enabled and 70 or 50
-    end
-end
-
-local function ESP(enabled)
-    Config.ESP = enabled
-    for _, target in ipairs(Players:GetPlayers()) do
-        if target ~= Player then
-            local char = target.Character
-            if char then
-                local old = char:FindFirstChild("AdricESP")
-                if old then old:Destroy() end
-                if enabled then
-                    local h = Instance.new("Highlight")
-                    h.Name = "AdricESP"
-                    h.FillColor = Purple
-                    h.OutlineColor = Color3.new(1, 1, 1)
-                    h.FillTransparency = 0.5
-                    h.Parent = char
-                end
-            end
-        end
-    end
-end
-
-UIS.JumpRequest:Connect(function()
-    if Config.InfiniteJump then
-        local char = Player.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if hum then
-            hum:ChangeState(Enum.HumanoidStateType.Jumping)
-        end
-    end
-end)
-
--- TABS
-
-local function Tab(name, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, -14, 0, 43)
-    button.BackgroundColor3 = Color3.fromRGB(47, 47, 62)
-    button.Text = name
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Font = Enum.Font.GothamBold
-    button.TextSize = 13
-    button.Parent = Sidebar
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
-
-    button.MouseButton1Click:Connect(callback)
-    return button
-end
-
-local function ShowScripts()
-    ClearContent()
-    Section("PLAYER FEATURES")
-    Toggle("Speed Boost", Speed)
-    Toggle("High Jump", Jump)
-    Toggle("Infinite Jump", function(v)
-        Config.InfiniteJump = v
-    end)
-    Toggle("Player ESP", ESP)
-end
-
-local function ShowAuto()
-    ClearContent()
-    Section("AUTO EXEC")
-    Action("Refresh Character", function()
-        Player:LoadCharacter()
-    end)
-    Action("Reapply Settings", function()
-        Speed(Config.Speed)
-        Jump(Config.Jump)
-        ESP(Config.ESP)
-    end)
-end
-
-local function ShowAdmin()
-    ClearContent()
-    Section("ADMIN")
-    Action("Reset Character", function()
-        local char = Player.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if hum then hum.Health = 0 end
-    end)
-    Action("Return to Spawn", function()
-        local char = Player.Character
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        if root then
-            root.CFrame = CFrame.new(0, 10, 0)
-        end
-    end)
-end
-
-local function ShowSettings()
-    ClearContent()
-    Section("SETTINGS")
-    Action("Close ADRIC HUB", function()
-        Gui:Destroy()
-    end)
-    Action("Reset Window Position", function()
-        Main.Position = UDim2.new(0.5, -325, 0.5, -210)
-    end)
-end
-
-Tab("SCRIPTS", ShowScripts)
-Tab("AUTO-EXEC", ShowAuto)
-Tab("ADMIN", ShowAdmin)
-Tab("SETTINGS", ShowSettings)
-
--- MINIMIZE
-
-local Mini = Instance.new("TextButton")
-Mini.Size = UDim2.fromOffset(55, 55)
-Mini.Position = UDim2.new(0, 15, 0.5, -27)
-Mini.BackgroundColor3 = Dark
-Mini.Text = "A"
-Mini.TextColor3 = Purple
-Mini.Font = Enum.Font.GothamBlack
-Mini.TextSize = 25
-Mini.Visible = false
-Mini.Parent = Gui
-Instance.new("UICorner", Mini).CornerRadius = UDim.new(1, 0)
-
-local miniStroke = Instance.new("UIStroke")
-miniStroke.Color = Purple
-miniStroke.Thickness = 2
-miniStroke.Parent = Mini
+Round(Reopen,9)
+Outline(Reopen)
 
 Minimize.MouseButton1Click:Connect(function()
     Main.Visible = false
-    Mini.Visible = true
+    Reopen.Visible = true
 end)
 
-Mini.MouseButton1Click:Connect(function()
+Reopen.MouseButton1Click:Connect(function()
     Main.Visible = true
-    Mini.Visible = false
+    Reopen.Visible = false
 end)
 
-Close.MouseButton1Click:Connect(function()
-    Gui:Destroy()
+-- SIDEBAR
+local Sidebar = New("Frame",{
+    Size = UDim2.new(0,135,1,-60),
+    Position = UDim2.fromOffset(8,54),
+    BackgroundColor3 = Color3.fromRGB(23,23,30),
+    BorderSizePixel = 0
+},Main)
+
+Round(Sidebar,9)
+
+New("UIPadding",{
+    PaddingTop = UDim.new(0,10),
+    PaddingLeft = UDim.new(0,8),
+    PaddingRight = UDim.new(0,8)
+},Sidebar)
+
+New("UIListLayout",{
+    Padding = UDim.new(0,7),
+    SortOrder = Enum.SortOrder.LayoutOrder
+},Sidebar)
+
+-- CONTENT
+local Content = New("ScrollingFrame",{
+    Size = UDim2.new(1,-160,1,-65),
+    Position = UDim2.fromOffset(150,55),
+    BackgroundColor3 = Color3.fromRGB(22,22,29),
+    BorderSizePixel = 0,
+    ScrollBarThickness = 3,
+    ScrollBarImageColor3 = Accent,
+    CanvasSize = UDim2.new(0,0,0,0),
+    AutomaticCanvasSize = Enum.AutomaticSize.Y
+},Main)
+
+Round(Content,9)
+
+New("UIPadding",{
+    PaddingTop = UDim.new(0,12),
+    PaddingLeft = UDim.new(0,12),
+    PaddingRight = UDim.new(0,12),
+    PaddingBottom = UDim.new(0,12)
+},Content)
+
+local Pages = {}
+local CurrentPage
+
+local function CreatePage(name)
+    local page = New("Frame",{
+        Name = name,
+        Size = UDim2.new(1,0,0,0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        Visible = false
+    },Content)
+
+    New("UIListLayout",{
+        Padding = UDim.new(0,9),
+        SortOrder = Enum.SortOrder.LayoutOrder
+    },page)
+
+    Pages[name] = page
+    return page
+end
+
+local function ShowPage(name)
+    CurrentPage = name
+    for pageName,page in pairs(Pages) do
+        page.Visible = pageName == name
+    end
+    Content.CanvasPosition = Vector2.new(0,0)
+end
+
+local function Button(parent,label,callback)
+    local b = New("TextButton",{
+        Size = UDim2.new(1,0,0,38),
+        BackgroundColor3 = Color3.fromRGB(36,36,46),
+        Text = label,
+        TextColor3 = Color3.fromRGB(240,240,245),
+        TextSize = 12,
+        Font = Enum.Font.GothamSemibold,
+        BorderSizePixel = 0
+    },parent)
+
+    Round(b,7)
+    Outline(b)
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+local function Section(parent,title)
+    return New("TextLabel",{
+        Size = UDim2.new(1,0,0,25),
+        BackgroundTransparency = 1,
+        Text = title,
+        TextColor3 = Accent,
+        TextSize = 13,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    },parent)
+end
+
+-- PAGES
+local ScriptsPage = CreatePage("SCRIPTS")
+local VisualPage = CreatePage("VISUAL")
+local ThemesPage = CreatePage("THEMES")
+local AutoPage = CreatePage("AUTO-EXEC")
+local SettingsPage = CreatePage("SETTINGS")
+local ExtraPage = CreatePage("EXTRA")
+
+-- SCRIPTS
+Section(ScriptsPage,"DEVELOPMENT TOOLS")
+
+Button(ScriptsPage,"Movement tools for your own Roblox game",function()
+    Notify("Use movement tools in your own experience")
 end)
 
-ShowScripts()
+Button(ScriptsPage,"Speed / Jump development information",function()
+    Notify("Public-game movement exploits are not included")
+end)
 
-print("ADRIC HUB DARK EDITION loaded!")
+Section(ScriptsPage,"PLAYER DEBUGGING")
+
+Button(ScriptsPage,"ESP debugging information",function()
+    Notify("ESP is reserved for your own game")
+end)
+
+-- VISUAL
+Section(VisualPage,"LIGHTING EFFECTS")
+
+local Bloom = Lighting:FindFirstChild("AdricHubBloom")
+if not Bloom then
+    Bloom = Instance.new("BloomEffect")
+    Bloom.Name = "AdricHubBloom"
+    Bloom.Intensity = 0.6
+    Bloom.Size = 24
+    Bloom.Threshold = 1
+end
+
+local Correction = Lighting:FindFirstChild("AdricHubCorrection")
+if not Correction then
+    Correction = Instance.new("ColorCorrectionEffect")
+    Correction.Name = "AdricHubCorrection"
+    Correction.Brightness = 0.04
+    Correction.Contrast = 0.12
+    Correction.Saturation = 0.15
+end
+
+local function ApplyEffects()
+    Bloom.Enabled = Settings.bloom
+    Correction.Enabled = Settings.correction
+    Bloom.Parent = Lighting
+    Correction.Parent = Lighting
+end
+
+ApplyEffects()
+
+local BloomButton
+local CorrectionButton
+
+BloomButton = Button(VisualPage,
+    "BLOOM: "..(Settings.bloom and "ON" or "OFF"),
+    function()
+        Settings.bloom = not Settings.bloom
+        ApplyEffects()
+        BloomButton.Text = "BLOOM: "..(Settings.bloom and "ON" or "OFF")
+    end
+)
+
+CorrectionButton = Button(VisualPage,
+    "COLOR CORRECTION: "..(Settings.correction and "ON" or "OFF"),
+    function()
+        Settings.correction = not Settings.correction
+        ApplyEffects()
+        CorrectionButton.Text =
+            "COLOR CORRECTION: "..(Settings.correction and "ON" or "OFF")
+    end
+)
+
+Button(VisualPage,"RESET VISUAL EFFECTS",function()
+    Settings.bloom = false
+    Settings.correction = false
+    ApplyEffects()
+    BloomButton.Text = "BLOOM: OFF"
+    CorrectionButton.Text = "COLOR CORRECTION: OFF"
+    Notify("Effects reset")
+end)
+
+-- THEMES
+Section(ThemesPage,"20 DARK EDITION THEMES")
+
+local ThemeNames = {}
+for name in pairs(Themes) do
+    table.insert(ThemeNames,name)
+end
+table.sort(ThemeNames)
+
+local function ApplyTheme(name)
+    if not Themes[name] then return end
+
+    Settings.theme = name
+    Accent = Themes[name]
+
+    HeaderTitle.TextColor3 = Accent
+    MainStroke.Color = Accent
+    Content.ScrollBarImageColor3 = Accent
+
+    for _,obj in ipairs(GUI:GetDescendants()) do
+        if obj:IsA("UIStroke") then
+            obj.Color = Accent
+        end
+    end
+
+    Notify("THEME: "..name)
+end
+
+for _,name in ipairs(ThemeNames) do
+    Button(ThemesPage,name,function()
+        ApplyTheme(name)
+    end)
+end
+
+-- AUTO EXEC
+Section(AutoPage,"PREFERENCES")
+
+Button(AutoPage,"SAVE SETTINGS",function()
+    local saved = pcall(function()
+        writefile(FileName,HttpService:JSONEncode(Settings))
+    end)
+
+    if saved then
+        Notify("Settings saved!")
+    else
+        Notify("Save unavailable in this executor")
+    end
+end)
+
+-- SETTINGS
+Section(SettingsPage,"INTERFACE")
+
+local AnimationButton
+
+AnimationButton = Button(SettingsPage,
+    "ANIMATIONS: "..(Settings.animations and "ON" or "OFF"),
+    function()
+        Settings.animations = not Settings.animations
+        AnimationButton.Text =
+            "ANIMATIONS: "..(Settings.animations and "ON" or "OFF")
+        Notify("Animation preference updated")
+    end
+)
+
+Button(SettingsPage,"RESET THEME",function()
+    ApplyTheme("CHERRY")
+end)
+
+Button(SettingsPage,"CLOSE HUB",function()
+    GUI:Destroy()
+end)
+
+-- EXTRA
+Section(ExtraPage,"LIVE INFORMATION")
+
+local FPSLabel = New("TextLabel",{
+    Size = UDim2.new(1,0,0,35),
+    BackgroundColor3 = Color3.fromRGB(34,34,44),
+    Text = "FPS: calculating...",
+    TextColor3 = Accent,
+    TextSize = 13,
+    Font = Enum.Font.GothamBold
+},ExtraPage)
+
+Round(FPSLabel,7)
+
+local PingLabel = New("TextLabel",{
+    Size = UDim2.new(1,0,0,35),
+    BackgroundColor3 = Color3.fromRGB(34,34,44),
+    Text = "PING: calculating...",
+    TextColor3 = Accent,
+    TextSize = 13,
+    Font = Enum.Font.GothamBold
+},ExtraPage)
+
+Round(PingLabel,7)
+
+local frames = 0
+local elapsed = 0
+
+RunService.RenderStepped:Connect(function(dt)
+    frames = frames + 1
+    elapsed = elapsed + dt
+
+    if elapsed >= 1 then
+        FPSLabel.Text = "FPS: "..tostring(math.floor(frames/elapsed))
+        frames = 0
+        elapsed = 0
+    end
+end)
+
+task.spawn(function()
+    while GUI.Parent do
+        local ping = "N/A"
+
+        pcall(function()
+            ping = tostring(math.floor(
+                Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+            )).." ms"
+        end)
+
+        PingLabel.Text = "PING: "..ping
+        task.wait(2)
+    end
+end)
+
+Button(ExtraPage,"COPY JOB ID",function()
+    local copied = pcall(function()
+        setclipboard(game.JobId)
+    end)
+
+    if copied then
+        Notify("Job ID copied")
+    else
+        Notify("Clipboard unavailable")
+    end
+end)
+
+Button(ExtraPage,"SHOW GAME INFORMATION",function()
+    Notify("Place ID: "..tostring(game.PlaceId))
+end)
+
+Button(ExtraPage,"NOTIFICATION TEST",function()
+    Notify("ADRIC HUB V2 is running!")
+end)
+
+-- SIDEBAR BUTTONS
+local TabNames = {
+    "SCRIPTS",
+    "VISUAL",
+    "THEMES",
+    "AUTO-EXEC",
+    "SETTINGS",
+    "EXTRA"
+}
+
+for _,name in ipairs(TabNames) do
+    local tab = New("TextButton",{
+        Size = UDim2.new(1,0,0,38),
+        BackgroundColor3 = Color3.fromRGB(36,36,46),
+        Text = name,
+        TextColor3 = Color3.fromRGB(240,240,245),
+        TextSize = 11,
+        Font = Enum.Font.GothamBold,
+        BorderSizePixel = 0
+    },Sidebar)
+
+    Round(tab,7)
+    Outline(tab)
+
+    tab.MouseButton1Click:Connect(function()
+        ShowPage(name)
+    end)
+end
+
+-- START
+ApplyTheme(Settings.theme)
+ShowPage("SCRIPTS")
+Notify("ADRIC HUB V2 loaded!")
