@@ -1,0 +1,344 @@
+
+--==================================================
+-- ADRIC.SHADERS BY ADRIAN
+-- 60 CONTROLS | DARK PURPLE EDITION
+--==================================================
+
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local UIS = game:GetService("UserInputService")
+local Player = Players.LocalPlayer
+
+local CoreGui = game:GetService("CoreGui")
+local Old = CoreGui:FindFirstChild("AdricShaders")
+if Old then Old:Destroy() end
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "AdricShaders"
+Gui.ResetOnSpawn = false
+Gui.Parent = CoreGui
+
+local Purple = Color3.fromRGB(155,85,255)
+local Dark = Color3.fromRGB(17,17,24)
+local Panel = Color3.fromRGB(29,27,39)
+local White = Color3.fromRGB(245,245,255)
+
+local Main = Instance.new("Frame",Gui)
+Main.Size = UDim2.fromOffset(340,450)
+Main.Position = UDim2.new(.5,-170,.5,-225)
+Main.BackgroundColor3 = Dark
+Main.BorderSizePixel = 0
+Instance.new("UICorner",Main).CornerRadius = UDim.new(0,12)
+
+local function makeButton(parent,text,size,pos,color)
+    local b = Instance.new("TextButton")
+    b.Parent = parent
+    b.Text = text
+    b.Size = size
+    b.Position = pos
+    b.BackgroundColor3 = color or Panel
+    b.TextColor3 = White
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 12
+    b.BorderSizePixel = 0
+    Instance.new("UICorner",b).CornerRadius = UDim.new(0,7)
+    return b
+end
+
+local Header = Instance.new("Frame",Main)
+Header.Size = UDim2.new(1,0,0,45)
+Header.BackgroundColor3 = Panel
+Header.BorderSizePixel = 0
+
+local Title = Instance.new("TextLabel",Header)
+Title.Size = UDim2.new(1,-100,1,0)
+Title.Position = UDim2.fromOffset(12,0)
+Title.BackgroundTransparency = 1
+Title.Text = "ADRIC.SHADERS"
+Title.TextColor3 = Purple
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+local Min = makeButton(Header,"—",UDim2.fromOffset(32,28),UDim2.new(1,-72,0,8))
+local Close = makeButton(Header,"X",UDim2.fromOffset(32,28),UDim2.new(1,-36,0,8),Color3.fromRGB(190,40,60))
+
+local TabBar = Instance.new("Frame",Main)
+TabBar.Position = UDim2.fromOffset(10,53)
+TabBar.Size = UDim2.new(1,-20,0,34)
+TabBar.BackgroundTransparency = 1
+
+local Tab1 = makeButton(TabBar,"SHADERS",UDim2.new(.5,-3,1,0),UDim2.new(0,0,0,0),Purple)
+local Tab2 = makeButton(TabBar,"PLAYER TOOLS",UDim2.new(.5,-3,1,0),UDim2.new(.5,3,0,0))
+
+local Scroll = Instance.new("ScrollingFrame",Main)
+Scroll.Position = UDim2.fromOffset(10,96)
+Scroll.Size = UDim2.new(1,-20,1,-106)
+Scroll.BackgroundTransparency = 1
+Scroll.BorderSizePixel = 0
+Scroll.ScrollBarThickness = 3
+Scroll.ScrollBarImageColor3 = Purple
+Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+
+local Layout = Instance.new("UIListLayout",Scroll)
+Layout.Padding = UDim.new(0,6)
+
+local shaders = {
+"SUNSET","FLOW","REALISTIC","ULTRA REALISTIC",
+"GOLDEN HOUR","NIGHT","MIDNIGHT","BLUE SKY",
+"TROPICAL","CINEMATIC","DREAM","VIBRANT",
+"OCEAN","SUNRISE","DUSK","PURPLE SKY",
+"CRYSTAL","SOFT LIGHT","DARK NIGHT","WARM LIGHT",
+"COLD WINTER","AUTUMN","SPRING","SUMMER",
+"MOONLIGHT","NEON CITY","HEAVEN","MISTY",
+"CLOUDY","STORM","DESERT","FOREST",
+"PARADISE","REAL WORLD","HDR","GLOW",
+"AURORA","GOLDEN SKY","BLUE HOUR","EPIC"
+}
+
+local tools = {
+"SPEED BOOST","INFINITE JUMP","FLY","NOCLIP",
+"PLAYER ESP","FULL BRIGHT","FOV CHANGER",
+"FPS BOOST","ANTI LAG","WALK SPEED",
+"JUMP POWER","INFINITE ZOOM","FREE CAMERA",
+"RESET CAMERA","NIGHT VISION","PLAYER BOX",
+"NAME ESP","DISTANCE ESP","TRACERS","CROSSHAIR"
+}
+
+local original = {
+    clock = Lighting.ClockTime,
+    brightness = Lighting.Brightness,
+    ambient = Lighting.Ambient,
+    outdoor = Lighting.OutdoorAmbient,
+    shadows = Lighting.GlobalShadows,
+    fov = workspace.CurrentCamera and workspace.CurrentCamera.FieldOfView or 70,
+    zoom = Player.CameraMaxZoomDistance
+}
+
+local currentShader = nil
+local enabled = {}
+local crosshair = nil
+
+local function resetShader()
+    Lighting.ClockTime = original.clock
+    Lighting.Brightness = original.brightness
+    Lighting.Ambient = original.ambient
+    Lighting.OutdoorAmbient = original.outdoor
+    for _,v in ipairs(Lighting:GetChildren()) do
+        if v:GetAttribute("AdricEffect") then v:Destroy() end
+    end
+    currentShader = nil
+end
+
+local palettes = {
+    {255,130,80,17},{100,180,255,12},{210,210,200,14},
+    {230,230,220,14},{255,190,90,17},{70,80,130,0},
+    {35,40,85,0},{100,170,255,14},{100,220,150,13},
+    {190,160,130,15},{190,150,255,13},{255,100,160,14},
+    {50,150,210,12},{255,160,120,6},{150,100,190,18},
+    {160,100,255,16},{170,220,255,14},{220,210,190,14},
+    {30,30,50,0},{255,180,120,14},{160,210,255,13},
+    {210,120,65,16},{160,220,150,13},{255,220,130,14},
+    {130,150,220,0},{180,80,255,0},{220,220,255,13},
+    {180,190,200,12},{150,160,175,12},{75,85,110,16},
+    {220,170,100,15},{80,160,100,13},{100,220,180,13},
+    {210,210,210,14},{255,220,180,14},{200,130,255,13},
+    {80,220,190,0},{255,200,100,17},{90,130,220,19},
+    {200,100,255,16}
+}
+
+local function applyShader(index)
+    resetShader()
+    local p = palettes[index]
+    local c = Color3.fromRGB(p[1],p[2],p[3])
+    Lighting.ClockTime = p[4]
+    Lighting.Brightness = 2
+    Lighting.Ambient = c
+    Lighting.OutdoorAmbient = c
+
+    local cc = Instance.new("ColorCorrectionEffect")
+    cc.TintColor = c
+    cc.Saturation = .25
+    cc.Contrast = .12
+    cc:SetAttribute("AdricEffect",true)
+    cc.Parent = Lighting
+
+    local bloom = Instance.new("BloomEffect")
+    bloom.Intensity = .35
+    bloom.Size = 24
+    bloom:SetAttribute("AdricEffect",true)
+    bloom.Parent = Lighting
+    currentShader = index
+end
+
+local function setTool(name,on)
+    local camera = workspace.CurrentCamera
+    local char = Player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+    if name == "FULL BRIGHT" or name == "NIGHT VISION" then
+        Lighting.Brightness = on and 3 or original.brightness
+        Lighting.ClockTime = on and 14 or original.clock
+        Lighting.Ambient = on and Color3.new(1,1,1) or original.ambient
+        Lighting.OutdoorAmbient = on and Color3.new(1,1,1) or original.outdoor
+
+    elseif name == "FOV CHANGER" then
+        if camera then camera.FieldOfView = on and 90 or original.fov end
+
+    elseif name == "INFINITE ZOOM" then
+        Player.CameraMaxZoomDistance = on and 1000 or original.zoom
+
+    elseif name == "RESET CAMERA" then
+        if camera then
+            camera.CameraType = Enum.CameraType.Custom
+            camera.FieldOfView = original.fov
+        end
+
+    elseif name == "CROSSHAIR" then
+        if on and not crosshair then
+            crosshair = Instance.new("TextLabel",Gui)
+            crosshair.Size = UDim2.fromOffset(40,40)
+            crosshair.Position = UDim2.new(.5,-20,.5,-20)
+            crosshair.BackgroundTransparency = 1
+            crosshair.Text = "+"
+            crosshair.TextColor3 = White
+            crosshair.TextSize = 30
+        elseif not on and crosshair then
+            crosshair:Destroy()
+            crosshair = nil
+        end
+
+    elseif name == "FPS BOOST" or name == "ANTI LAG" then
+        Lighting.GlobalShadows = not on
+    end
+end
+
+local function clearRows()
+    for _,v in ipairs(Scroll:GetChildren()) do
+        if v:IsA("Frame") then v:Destroy() end
+    end
+    enabled = {}
+end
+
+local function addRow(name,index,isShader)
+    local row = Instance.new("Frame",Scroll)
+    row.Size = UDim2.new(1,-5,0,40)
+    row.BackgroundColor3 = Panel
+    row.BorderSizePixel = 0
+    Instance.new("UICorner",row).CornerRadius = UDim.new(0,7)
+
+    local label = Instance.new("TextLabel",row)
+    label.Position = UDim2.fromOffset(9,0)
+    label.Size = UDim2.new(1,-90,1,0)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = White
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 11
+    label.TextXAlignment = Enum.TextXAlignment.Left
+
+    local toggle = makeButton(row,"OFF",UDim2.fromOffset(62,27),UDim2.new(1,-69,0,6))
+    enabled[name] = false
+
+    toggle.MouseButton1Click:Connect(function()
+        local on = not enabled[name]
+        enabled[name] = on
+        toggle.Text = on and "ON" or "OFF"
+        toggle.BackgroundColor3 = on and Purple or Panel
+
+        if isShader then
+            if on then
+                for _,v in ipairs(Scroll:GetChildren()) do
+                    if v:IsA("Frame") and v ~= row then
+                        local other = v:FindFirstChildOfClass("TextButton")
+                        if other then
+                            other.Text = "OFF"
+                            other.BackgroundColor3 = Panel
+                        end
+                    end
+                end
+                applyShader(index)
+                for k in pairs(enabled) do
+                    if k ~= name then enabled[k] = false end
+                end
+            else
+                resetShader()
+            end
+        else
+            setTool(name,on)
+        end
+    end)
+end
+
+local function show(list,isShader)
+    clearRows()
+    for i,name in ipairs(list) do
+        addRow(name,i,isShader)
+    end
+    Scroll.CanvasPosition = Vector2.zero
+end
+
+Tab1.MouseButton1Click:Connect(function()
+    Tab1.BackgroundColor3 = Purple
+    Tab2.BackgroundColor3 = Panel
+    show(shaders,true)
+end)
+
+Tab2.MouseButton1Click:Connect(function()
+    Tab2.BackgroundColor3 = Purple
+    Tab1.BackgroundColor3 = Panel
+    show(tools,false)
+end)
+
+local minimized = false
+Min.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    TabBar.Visible = not minimized
+    Scroll.Visible = not minimized
+    Main.Size = minimized and UDim2.fromOffset(340,45) or UDim2.fromOffset(340,450)
+end)
+
+Close.MouseButton1Click:Connect(function()
+    resetShader()
+    Lighting.Brightness = original.brightness
+    Lighting.Ambient = original.ambient
+    Lighting.OutdoorAmbient = original.outdoor
+    Lighting.GlobalShadows = original.shadows
+    Player.CameraMaxZoomDistance = original.zoom
+    if workspace.CurrentCamera then
+        workspace.CurrentCamera.FieldOfView = original.fov
+    end
+    Gui:Destroy()
+end)
+
+-- Arrastrar interfaz en móvil y PC
+local dragging, dragStart, startPos
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = Main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        Main.Position = UDim2.new(
+            startPos.X.Scale,startPos.X.Offset + delta.X,
+            startPos.Y.Scale,startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+show(shaders,true)
+print("ADRIC.SHADERS: 40 SHADERS + 20 TOOLS")
