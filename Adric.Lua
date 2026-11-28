@@ -9,7 +9,6 @@ local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
-local Stats = game:GetService("Stats")
 local HttpService = game:GetService("HttpService")
 
 local Player = Players.LocalPlayer
@@ -42,14 +41,14 @@ local Settings = {
     theme = "CHERRY",
     bloom = false,
     correction = false,
-    animations = true
+    animations = true,
+    autoExecute = false
 }
 
--- LOAD SETTINGS
 pcall(function()
     if isfile and readfile and isfile(FileName) then
         local data = HttpService:JSONDecode(readfile(FileName))
-        for key, value in pairs(data) do
+        for key,value in pairs(data) do
             if Settings[key] ~= nil then
                 Settings[key] = value
             end
@@ -59,55 +58,80 @@ end)
 
 local Accent = Themes[Settings.theme] or Themes.CHERRY
 
--- REMOVE OLD GUI
-local GUI_PARENT = game:GetService("CoreGui")
+-- CLEAN OLD GUI
+pcall(function()
+    local old = game:GetService("CoreGui"):FindFirstChild("ADRIC_HUB_V2")
+    if old then old:Destroy() end
+end)
+
+-- GUI
 local GUI = Instance.new("ScreenGui")
 GUI.Name = "ADRIC_HUB_V2"
 GUI.ResetOnSpawn = false
 GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 local success = pcall(function()
-    GUI.Parent = GUI_PARENT
+    GUI.Parent = game:GetService("CoreGui")
 end)
 
 if not success or not GUI.Parent then
     GUI.Parent = Player:WaitForChild("PlayerGui")
 end
 
-local function New(class, props, parent)
+local Connections = {}
+
+local function Track(connection)
+    table.insert(Connections,connection)
+    return connection
+end
+
+local function New(class,props,parent)
     local obj = Instance.new(class)
-    for k, v in pairs(props) do
+    for k,v in pairs(props) do
         obj[k] = v
     end
     obj.Parent = parent
     return obj
 end
 
-local function Round(obj, radius)
-    New("UICorner", {
-        CornerRadius = UDim.new(0, radius or 8)
-    }, obj)
+local function Round(obj,radius)
+    New("UICorner",{
+        CornerRadius = UDim.new(0,radius or 8)
+    },obj)
 end
 
 local function Outline(obj)
-    return New("UIStroke", {
+    return New("UIStroke",{
         Color = Accent,
         Thickness = 1.3
-    }, obj)
+    },obj)
+end
+
+local function CopyText(value)
+    local copied = pcall(function()
+        if setclipboard then
+            setclipboard(tostring(value))
+        elseif toclipboard then
+            toclipboard(tostring(value))
+        else
+            error("Clipboard unavailable")
+        end
+    end)
+    return copied
 end
 
 local function Notify(message)
-    local toast = New("TextLabel", {
+    local toast = New("TextLabel",{
         Size = UDim2.fromOffset(255,40),
         Position = UDim2.new(1,-270,1,-55),
         BackgroundColor3 = Color3.fromRGB(25,25,32),
-        Text = "ADRIC HUB  |  " .. message,
+        Text = "ADRIC HUB  |  "..message,
         TextColor3 = Accent,
         TextSize = 12,
         Font = Enum.Font.GothamBold,
         BorderSizePixel = 0,
-        ZIndex = 20
-    }, GUI)
+        ZIndex = 50
+    },GUI)
 
     Round(toast,8)
     Outline(toast)
@@ -130,7 +154,6 @@ local Main = New("Frame",{
 Round(Main,12)
 local MainStroke = Outline(Main)
 
--- MOBILE SCALE
 local Scale = New("UIScale",{
     Scale = 1
 },Main)
@@ -138,57 +161,53 @@ local Scale = New("UIScale",{
 local function UpdateScale()
     local camera = workspace.CurrentCamera
     if camera then
-        Scale.Scale = math.clamp(
-            camera.ViewportSize.X/620,
-            0.65,
-            1
-        )
+        Scale.Scale = math.clamp(camera.ViewportSize.X/620,0.65,1)
     end
 end
 
 UpdateScale()
 
 if workspace.CurrentCamera then
-    workspace.CurrentCamera:GetPropertyChangedSignal(
-        "ViewportSize"
-    ):Connect(UpdateScale)
+    Track(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateScale))
 end
 
--- DRAG
-local dragging = false
-local dragStart
-local startPosition
+-- FLOATING TAB
+local Floating = New("Frame",{
+    Size = UDim2.fromOffset(135,38),
+    Position = UDim2.new(0,15,0.5,0),
+    BackgroundColor3 = Color3.fromRGB(20,20,27),
+    Visible = false,
+    BorderSizePixel = 0,
+    ZIndex = 30
+},GUI)
 
-Main.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPosition = Main.Position
-    end
-end)
+Round(Floating,9)
+local FloatingStroke = Outline(Floating)
 
-UIS.InputChanged:Connect(function(input)
-    if dragging and (
-        input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch
-    ) then
-        local delta = input.Position-dragStart
-        Main.Position = UDim2.new(
-            startPosition.X.Scale,
-            startPosition.X.Offset+delta.X,
-            startPosition.Y.Scale,
-            startPosition.Y.Offset+delta.Y
-        )
-    end
-end)
+local Reopen = New("TextButton",{
+    Size = UDim2.new(1,-36,1,0),
+    BackgroundTransparency = 1,
+    Text = "ADRIC HUB",
+    TextColor3 = Accent,
+    TextSize = 12,
+    Font = Enum.Font.GothamBold,
+    BorderSizePixel = 0,
+    ZIndex = 31
+},Floating)
 
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = false
-    end
-end)
+local Close = New("TextButton",{
+    Size = UDim2.fromOffset(29,30),
+    Position = UDim2.new(1,-32,0,4),
+    BackgroundColor3 = Color3.fromRGB(170,35,45),
+    Text = "X",
+    TextColor3 = Color3.new(1,1,1),
+    TextSize = 13,
+    Font = Enum.Font.GothamBold,
+    BorderSizePixel = 0,
+    ZIndex = 32
+},Floating)
+
+Round(Close,7)
 
 -- HEADER
 local Header = New("Frame",{
@@ -200,7 +219,7 @@ local Header = New("Frame",{
 Round(Header,12)
 
 local HeaderTitle = New("TextLabel",{
-    Size = UDim2.new(1,-100,1,0),
+    Size = UDim2.new(1,-55,1,0),
     Position = UDim2.fromOffset(14,0),
     BackgroundTransparency = 1,
     Text = "ADRIC HUB V2 | DARK EDITION",
@@ -223,34 +242,45 @@ local Minimize = New("TextButton",{
 
 Round(Minimize,7)
 
-local Reopen = New("TextButton",{
-    Size = UDim2.fromOffset(125,38),
-    Position = UDim2.new(0,15,0.5,0),
-    BackgroundColor3 = Color3.fromRGB(20,20,27),
-    Text = "ADRIC HUB +",
-    TextColor3 = Accent,
-    TextSize = 13,
-    Font = Enum.Font.GothamBold,
-    Visible = false,
-    BorderSizePixel = 0
-},GUI)
+-- DRAG MAIN
+local dragging = false
+local dragStart
+local startPosition
 
-Round(Reopen,9)
-Outline(Reopen)
+Track(Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPosition = Main.Position
+    end
+end))
 
-Minimize.MouseButton1Click:Connect(function()
-    Main.Visible = false
-    Reopen.Visible = true
-end)
+Track(UIS.InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position-dragStart
+        Main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset+delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset+delta.Y
+        )
+    end
+end))
 
-Reopen.MouseButton1Click:Connect(function()
-    Main.Visible = true
-    Reopen.Visible = false
-end)
+Track(UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end))
 
 -- SIDEBAR
 local Sidebar = New("Frame",{
-    Size = UDim2.new(0,135,1,-60),
+    Size = UDim2.new(0,145,1,-60),
     Position = UDim2.fromOffset(8,54),
     BackgroundColor3 = Color3.fromRGB(23,23,30),
     BorderSizePixel = 0
@@ -271,8 +301,8 @@ New("UIListLayout",{
 
 -- CONTENT
 local Content = New("ScrollingFrame",{
-    Size = UDim2.new(1,-160,1,-65),
-    Position = UDim2.fromOffset(150,55),
+    Size = UDim2.new(1,-170,1,-65),
+    Position = UDim2.fromOffset(160,55),
     BackgroundColor3 = Color3.fromRGB(22,22,29),
     BorderSizePixel = 0,
     ScrollBarThickness = 3,
@@ -291,7 +321,6 @@ New("UIPadding",{
 },Content)
 
 local Pages = {}
-local CurrentPage
 
 local function CreatePage(name)
     local page = New("Frame",{
@@ -312,7 +341,6 @@ local function CreatePage(name)
 end
 
 local function ShowPage(name)
-    CurrentPage = name
     for pageName,page in pairs(Pages) do
         page.Visible = pageName == name
     end
@@ -348,33 +376,53 @@ local function Section(parent,title)
     },parent)
 end
 
--- PAGES
+local function TextBox(parent,placeholder)
+    local box = New("TextBox",{
+        Size = UDim2.new(1,0,0,38),
+        BackgroundColor3 = Color3.fromRGB(30,30,40),
+        Text = "",
+        PlaceholderText = placeholder,
+        PlaceholderColor3 = Color3.fromRGB(150,150,160),
+        TextColor3 = Color3.new(1,1,1),
+        TextSize = 12,
+        Font = Enum.Font.Gotham,
+        ClearTextOnFocus = false,
+        BorderSizePixel = 0
+    },parent)
+    Round(box,7)
+    Outline(box)
+    return box
+end
+
+-- SIX PAGES
 local ScriptsPage = CreatePage("SCRIPTS")
-local VisualPage = CreatePage("VISUAL")
+local RDMPage = CreatePage("ADRIC AUTO RDM")
+local AutoPage = CreatePage("AUTO EXECUTE")
+local AdminPage = CreatePage("ADMINS")
+local ToolsPage = CreatePage("ADRIC TOOLS")
 local ThemesPage = CreatePage("THEMES")
-local AutoPage = CreatePage("AUTO-EXEC")
-local SettingsPage = CreatePage("SETTINGS")
-local ExtraPage = CreatePage("EXTRA")
 
 -- SCRIPTS
 Section(ScriptsPage,"DEVELOPMENT TOOLS")
 
-Button(ScriptsPage,"Movement tools for your own Roblox game",function()
-    Notify("Use movement tools in your own experience")
+Button(ScriptsPage,"SPEED BOOST - DEVELOPMENT INFO",function()
+    Notify("Movement testing is for your own Roblox game")
 end)
 
-Button(ScriptsPage,"Speed / Jump development information",function()
-    Notify("Public-game movement exploits are not included")
+Button(ScriptsPage,"INFINITE JUMP - DEVELOPMENT INFO",function()
+    Notify("Jump testing is for your own Roblox game")
 end)
 
-Section(ScriptsPage,"PLAYER DEBUGGING")
-
-Button(ScriptsPage,"ESP debugging information",function()
-    Notify("ESP is reserved for your own game")
+Button(ScriptsPage,"ESP PLAYERS - DEBUG INFO",function()
+    Notify("ESP debugging is for your own experience")
 end)
 
--- VISUAL
-Section(VisualPage,"LIGHTING EFFECTS")
+Button(ScriptsPage,"AUTO GRAB - DEVELOPMENT INFO",function()
+    Notify("Interaction testing is for your own experience")
+end)
+
+-- VISUAL EFFECTS
+Section(ScriptsPage,"LIGHTING EFFECTS")
 
 local Bloom = Lighting:FindFirstChild("AdricHubBloom")
 if not Bloom then
@@ -406,7 +454,7 @@ ApplyEffects()
 local BloomButton
 local CorrectionButton
 
-BloomButton = Button(VisualPage,
+BloomButton = Button(ScriptsPage,
     "BLOOM: "..(Settings.bloom and "ON" or "OFF"),
     function()
         Settings.bloom = not Settings.bloom
@@ -415,23 +463,280 @@ BloomButton = Button(VisualPage,
     end
 )
 
-CorrectionButton = Button(VisualPage,
+CorrectionButton = Button(ScriptsPage,
     "COLOR CORRECTION: "..(Settings.correction and "ON" or "OFF"),
     function()
         Settings.correction = not Settings.correction
         ApplyEffects()
-        CorrectionButton.Text =
-            "COLOR CORRECTION: "..(Settings.correction and "ON" or "OFF")
+        CorrectionButton.Text = "COLOR CORRECTION: "..(Settings.correction and "ON" or "OFF")
     end
 )
 
-Button(VisualPage,"RESET VISUAL EFFECTS",function()
-    Settings.bloom = false
-    Settings.correction = false
-    ApplyEffects()
-    BloomButton.Text = "BLOOM: OFF"
-    CorrectionButton.Text = "COLOR CORRECTION: OFF"
-    Notify("Effects reset")
+-- ADRIC AUTO RDM
+Section(RDMPage,"ADRIC AUTO RDM")
+
+local rdmEnabled = false
+local Codes = {}
+
+local RDMStatus = New("TextLabel",{
+    Size = UDim2.new(1,0,0,34),
+    BackgroundColor3 = Color3.fromRGB(25,45,30),
+    Text = "AUTO RDM: OFF",
+    TextColor3 = Color3.fromRGB(100,255,130),
+    TextSize = 13,
+    Font = Enum.Font.GothamBold
+},RDMPage)
+Round(RDMStatus,7)
+
+local RDMWindow = New("Frame",{
+    Size = UDim2.fromOffset(175,65),
+    Position = UDim2.new(0,15,0.5,-30),
+    BackgroundColor3 = Color3.fromRGB(15,35,22),
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 30
+},GUI)
+Round(RDMWindow,9)
+
+New("UIStroke",{
+    Color = Color3.fromRGB(70,255,110),
+    Thickness = 1.5
+},RDMWindow)
+
+New("TextLabel",{
+    Size = UDim2.new(1,0,1,0),
+    BackgroundTransparency = 1,
+    Text = "ADRIC AUTO RDM\nSTATUS: ON",
+    TextColor3 = Color3.fromRGB(100,255,130),
+    TextSize = 12,
+    Font = Enum.Font.GothamBold,
+    ZIndex = 31
+},RDMWindow)
+
+Button(RDMPage,"AUTO RDM: ON / OFF",function()
+    rdmEnabled = not rdmEnabled
+    RDMStatus.Text = "AUTO RDM: "..(rdmEnabled and "ON" or "OFF")
+    RDMWindow.Visible = rdmEnabled
+    Notify("AUTO RDM "..(rdmEnabled and "ON" or "OFF"))
+end)
+
+Section(RDMPage,"CODE LIST")
+local CodeInput = TextBox(RDMPage,"Enter a code manually...")
+
+local CodeList = New("ScrollingFrame",{
+    Size = UDim2.new(1,0,0,125),
+    BackgroundColor3 = Color3.fromRGB(27,27,36),
+    BorderSizePixel = 0,
+    ScrollBarThickness = 3,
+    CanvasSize = UDim2.new(0,0,0,0),
+    AutomaticCanvasSize = Enum.AutomaticSize.Y
+},RDMPage)
+Round(CodeList,7)
+
+New("UIListLayout",{
+    Padding = UDim.new(0,5),
+    SortOrder = Enum.SortOrder.LayoutOrder
+},CodeList)
+
+New("UIPadding",{
+    PaddingTop = UDim.new(0,6),
+    PaddingLeft = UDim.new(0,6),
+    PaddingRight = UDim.new(0,6)
+},CodeList)
+
+local function RefreshCodes()
+    for _,child in ipairs(CodeList:GetChildren()) do
+        if child:IsA("TextButton") then
+            child:Destroy()
+        end
+    end
+
+    for _,code in ipairs(Codes) do
+        local b = New("TextButton",{
+            Size = UDim2.new(1,-5,0,30),
+            BackgroundColor3 = Color3.fromRGB(40,40,50),
+            Text = code.."  |  COPY",
+            TextColor3 = Color3.new(1,1,1),
+            TextSize = 11,
+            Font = Enum.Font.GothamBold,
+            BorderSizePixel = 0
+        },CodeList)
+        Round(b,6)
+        b.MouseButton1Click:Connect(function()
+            if CopyText(code) then
+                Notify("Code copied")
+            else
+                Notify("Clipboard unavailable")
+            end
+        end)
+    end
+end
+
+Button(RDMPage,"ADD CODE TO LIST",function()
+    local code = CodeInput.Text
+    if code == "" then
+        Notify("Enter a code first")
+        return
+    end
+    table.insert(Codes,code)
+    CodeInput.Text = ""
+    RefreshCodes()
+    Notify("Code added")
+end)
+
+Button(RDMPage,"CLEAR CODE LIST",function()
+    table.clear(Codes)
+    RefreshCodes()
+    Notify("Code list cleared")
+end)
+
+New("TextLabel",{
+    Size = UDim2.new(1,0,0,48),
+    BackgroundTransparency = 1,
+    Text = "Add codes manually. This panel does not intercept other players' messages.",
+    TextColor3 = Color3.fromRGB(180,180,190),
+    TextSize = 11,
+    TextWrapped = true,
+    Font = Enum.Font.Gotham
+},RDMPage)
+
+-- AUTO EXECUTE
+Section(AutoPage,"AUTO EXECUTE PREFERENCES")
+
+local AutoButton
+AutoButton = Button(AutoPage,
+    "AUTO EXECUTE: "..(Settings.autoExecute and "ON" or "OFF"),
+    function()
+        Settings.autoExecute = not Settings.autoExecute
+        AutoButton.Text = "AUTO EXECUTE: "..(Settings.autoExecute and "ON" or "OFF")
+        Notify("Preference updated")
+    end
+)
+
+Button(AutoPage,"SAVE SETTINGS",function()
+    local saved = pcall(function()
+        writefile(FileName,HttpService:JSONEncode(Settings))
+    end)
+    Notify(saved and "Settings saved!" or "Save unavailable")
+end)
+
+New("TextLabel",{
+    Size = UDim2.new(1,0,0,48),
+    BackgroundTransparency = 1,
+    Text = "Saves your preference locally. Does not inject scripts or bypass protections.",
+    TextColor3 = Color3.fromRGB(180,180,190),
+    TextSize = 11,
+    TextWrapped = true,
+    Font = Enum.Font.Gotham
+},AutoPage)
+
+-- ADMINS
+Section(AdminPage,"ADMIN UTILITIES")
+
+Button(AdminPage,"COPY HUB ID",function()
+    if CopyText(game.PlaceId) then
+        Notify("Hub ID copied")
+    else
+        Notify("Clipboard unavailable")
+    end
+end)
+
+Button(AdminPage,"COPY USERNAME",function()
+    local username = "@"..Player.Name
+    if CopyText(username) then
+        Notify("Username copied: "..username)
+    else
+        Notify("Clipboard unavailable")
+    end
+end)
+
+local UsernameLabel = New("TextLabel",{
+    Size = UDim2.new(1,0,0,35),
+    BackgroundColor3 = Color3.fromRGB(34,34,44),
+    Text = "USERNAME: @"..Player.Name,
+    TextColor3 = Accent,
+    TextSize = 12,
+    Font = Enum.Font.GothamBold
+},AdminPage)
+Round(UsernameLabel,7)
+
+-- ADRIC TOOLS
+Section(ToolsPage,"PLAYER INFORMATION")
+
+local PlayerInfo = New("Frame",{
+    Size = UDim2.new(1,0,0,100),
+    BackgroundColor3 = Color3.fromRGB(30,30,40),
+    BorderSizePixel = 0
+},ToolsPage)
+Round(PlayerInfo,8)
+Outline(PlayerInfo)
+
+New("TextLabel",{
+    Size = UDim2.new(1,-15,1,-10),
+    Position = UDim2.fromOffset(8,5),
+    BackgroundTransparency = 1,
+    Text = "PLAYER: "..Player.Name..
+        "\nUSERNAME: @"..Player.Name..
+        "\nUSER ID: "..tostring(Player.UserId),
+    TextColor3 = Color3.fromRGB(240,240,245),
+    TextSize = 12,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+},PlayerInfo)
+
+Button(ToolsPage,"COPY PLAYER ID",function()
+    if CopyText(Player.UserId) then
+        Notify("Player ID copied")
+    else
+        Notify("Clipboard unavailable")
+    end
+end)
+
+Button(ToolsPage,"COPY USERNAME",function()
+    if CopyText("@"..Player.Name) then
+        Notify("Username copied")
+    else
+        Notify("Clipboard unavailable")
+    end
+end)
+
+Section(ToolsPage,"LIVE FPS COUNTER")
+
+local FPSOverlay = New("TextLabel",{
+    Size = UDim2.fromOffset(115,28),
+    Position = UDim2.new(0,8,0,8),
+    BackgroundColor3 = Color3.fromRGB(15,15,20),
+    BackgroundTransparency = 0.15,
+    Text = "FPS: --",
+    TextColor3 = Color3.fromRGB(255,55,55),
+    TextSize = 14,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Center,
+    ZIndex = 100
+},GUI)
+Round(FPSOverlay,6)
+
+New("UIStroke",{
+    Color = Color3.fromRGB(150,35,35),
+    Thickness = 1
+},FPSOverlay)
+
+local frames = 0
+local elapsed = 0
+
+Track(RunService.RenderStepped:Connect(function(dt)
+    frames = frames+1
+    elapsed = elapsed+dt
+    if elapsed >= 1 then
+        FPSOverlay.Text = "FPS: "..tostring(math.floor(frames/elapsed))
+        frames = 0
+        elapsed = 0
+    end
+end))
+
+Button(ToolsPage,"TOGGLE FPS DISPLAY",function()
+    FPSOverlay.Visible = not FPSOverlay.Visible
+    Notify("FPS display "..(FPSOverlay.Visible and "ON" or "OFF"))
 end)
 
 -- THEMES
@@ -451,10 +756,13 @@ local function ApplyTheme(name)
 
     HeaderTitle.TextColor3 = Accent
     MainStroke.Color = Accent
+    FloatingStroke.Color = Accent
+    Reopen.TextColor3 = Accent
     Content.ScrollBarImageColor3 = Accent
+    UsernameLabel.TextColor3 = Accent
 
     for _,obj in ipairs(GUI:GetDescendants()) do
-        if obj:IsA("UIStroke") then
+        if obj:IsA("UIStroke") and obj ~= RDMWindow:FindFirstChildOfClass("UIStroke") then
             obj.Color = Accent
         end
     end
@@ -468,126 +776,14 @@ for _,name in ipairs(ThemeNames) do
     end)
 end
 
--- AUTO EXEC
-Section(AutoPage,"PREFERENCES")
-
-Button(AutoPage,"SAVE SETTINGS",function()
-    local saved = pcall(function()
-        writefile(FileName,HttpService:JSONEncode(Settings))
-    end)
-
-    if saved then
-        Notify("Settings saved!")
-    else
-        Notify("Save unavailable in this executor")
-    end
-end)
-
--- SETTINGS
-Section(SettingsPage,"INTERFACE")
-
-local AnimationButton
-
-AnimationButton = Button(SettingsPage,
-    "ANIMATIONS: "..(Settings.animations and "ON" or "OFF"),
-    function()
-        Settings.animations = not Settings.animations
-        AnimationButton.Text =
-            "ANIMATIONS: "..(Settings.animations and "ON" or "OFF")
-        Notify("Animation preference updated")
-    end
-)
-
-Button(SettingsPage,"RESET THEME",function()
-    ApplyTheme("CHERRY")
-end)
-
-Button(SettingsPage,"CLOSE HUB",function()
-    GUI:Destroy()
-end)
-
--- EXTRA
-Section(ExtraPage,"LIVE INFORMATION")
-
-local FPSLabel = New("TextLabel",{
-    Size = UDim2.new(1,0,0,35),
-    BackgroundColor3 = Color3.fromRGB(34,34,44),
-    Text = "FPS: calculating...",
-    TextColor3 = Accent,
-    TextSize = 13,
-    Font = Enum.Font.GothamBold
-},ExtraPage)
-
-Round(FPSLabel,7)
-
-local PingLabel = New("TextLabel",{
-    Size = UDim2.new(1,0,0,35),
-    BackgroundColor3 = Color3.fromRGB(34,34,44),
-    Text = "PING: calculating...",
-    TextColor3 = Accent,
-    TextSize = 13,
-    Font = Enum.Font.GothamBold
-},ExtraPage)
-
-Round(PingLabel,7)
-
-local frames = 0
-local elapsed = 0
-
-RunService.RenderStepped:Connect(function(dt)
-    frames = frames + 1
-    elapsed = elapsed + dt
-
-    if elapsed >= 1 then
-        FPSLabel.Text = "FPS: "..tostring(math.floor(frames/elapsed))
-        frames = 0
-        elapsed = 0
-    end
-end)
-
-task.spawn(function()
-    while GUI.Parent do
-        local ping = "N/A"
-
-        pcall(function()
-            ping = tostring(math.floor(
-                Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
-            )).." ms"
-        end)
-
-        PingLabel.Text = "PING: "..ping
-        task.wait(2)
-    end
-end)
-
-Button(ExtraPage,"COPY JOB ID",function()
-    local copied = pcall(function()
-        setclipboard(game.JobId)
-    end)
-
-    if copied then
-        Notify("Job ID copied")
-    else
-        Notify("Clipboard unavailable")
-    end
-end)
-
-Button(ExtraPage,"SHOW GAME INFORMATION",function()
-    Notify("Place ID: "..tostring(game.PlaceId))
-end)
-
-Button(ExtraPage,"NOTIFICATION TEST",function()
-    Notify("ADRIC HUB V2 is running!")
-end)
-
--- SIDEBAR BUTTONS
+-- SIDEBAR TABS
 local TabNames = {
     "SCRIPTS",
-    "VISUAL",
-    "THEMES",
-    "AUTO-EXEC",
-    "SETTINGS",
-    "EXTRA"
+    "ADRIC AUTO RDM",
+    "AUTO EXECUTE",
+    "ADMINS",
+    "ADRIC TOOLS",
+    "THEMES"
 }
 
 for _,name in ipairs(TabNames) do
@@ -596,7 +792,7 @@ for _,name in ipairs(TabNames) do
         BackgroundColor3 = Color3.fromRGB(36,36,46),
         Text = name,
         TextColor3 = Color3.fromRGB(240,240,245),
-        TextSize = 11,
+        TextSize = 10,
         Font = Enum.Font.GothamBold,
         BorderSizePixel = 0
     },Sidebar)
@@ -609,7 +805,39 @@ for _,name in ipairs(TabNames) do
     end)
 end
 
+-- MINIMIZE / REOPEN
+Minimize.MouseButton1Click:Connect(function()
+    Main.Visible = false
+    Floating.Visible = true
+end)
+
+Reopen.MouseButton1Click:Connect(function()
+    Main.Visible = true
+    Floating.Visible = false
+end)
+
+-- CLOSE COMPLETELY
+local closed = false
+
+Close.MouseButton1Click:Connect(function()
+    if closed then return end
+    closed = true
+
+    for _,connection in ipairs(Connections) do
+        pcall(function()
+            connection:Disconnect()
+        end)
+    end
+
+    pcall(function()
+        Bloom.Enabled = false
+        Correction.Enabled = false
+    end)
+
+    GUI:Destroy()
+end)
+
 -- START
 ApplyTheme(Settings.theme)
 ShowPage("SCRIPTS")
-Notify("ADRIC HUB V2 loaded!")
+Notify("ADRIC HUB V2 DARK EDITION loaded!")
