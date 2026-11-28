@@ -1,4 +1,3 @@
-
 --====================================================
 --              ADRIC HUB V2
 --                DARK EDITION
@@ -402,24 +401,38 @@ local AdminPage = CreatePage("ADMINS")
 local ToolsPage = CreatePage("ADRIC TOOLS")
 local ThemesPage = CreatePage("THEMES")
 
--- SCRIPTS
-Section(ScriptsPage,"DEVELOPMENT TOOLS")
+-- SCRIPTS: ON / OFF SWITCHES
+Section(ScriptsPage,"SCRIPT CONTROLS")
 
-Button(ScriptsPage,"SPEED BOOST - DEVELOPMENT INFO",function()
-    Notify("Movement testing is for your own Roblox game")
-end)
+local ScriptStates = {
+    speed = false,
+    jump = false,
+    esp = false,
+    grab = false
+}
 
-Button(ScriptsPage,"INFINITE JUMP - DEVELOPMENT INFO",function()
-    Notify("Jump testing is for your own Roblox game")
-end)
+local function MakeToggle(parent,label,key)
+    local toggleButton
 
-Button(ScriptsPage,"ESP PLAYERS - DEBUG INFO",function()
-    Notify("ESP debugging is for your own experience")
-end)
+    toggleButton = Button(parent,label..": OFF",function()
+        ScriptStates[key] = not ScriptStates[key]
 
-Button(ScriptsPage,"AUTO GRAB - DEVELOPMENT INFO",function()
-    Notify("Interaction testing is for your own experience")
-end)
+        toggleButton.Text = label..": "..(
+            ScriptStates[key] and "ON" or "OFF"
+        )
+
+        Notify(label.." "..(
+            ScriptStates[key] and "ON" or "OFF"
+        ))
+    end)
+
+    return toggleButton
+end
+
+MakeToggle(ScriptsPage,"SPEED BOOST","speed")
+MakeToggle(ScriptsPage,"INFINITE JUMP","jump")
+MakeToggle(ScriptsPage,"ESP PLAYERS","esp")
+MakeToggle(ScriptsPage,"AUTO GRAB","grab")
 
 -- VISUAL EFFECTS
 Section(ScriptsPage,"LIGHTING EFFECTS")
